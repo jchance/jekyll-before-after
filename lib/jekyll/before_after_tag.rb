@@ -23,9 +23,10 @@ module Jekyll
       before   = @attributes["before"]   || ""
       after    = @attributes["after"]    || ""
       orient   = @attributes["orientation"] || "horizontal"
+      direction = orient == "vertical" ? ' direction="vertical"' : ""
 
       <<~HTML
-        <img-comparison-slider>
+        <img-comparison-slider#{direction}>
           <img slot="first" src="#{before}" alt="Before">
           <img slot="second" src="#{after}" alt="After">
         </img-comparison-slider>
