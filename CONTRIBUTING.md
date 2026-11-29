@@ -8,7 +8,7 @@ Bug reports and pull requests are welcome on GitHub at https://github.com/jchanc
 git clone https://github.com/jchance/jekyll-before-after.git
 cd jekyll-before-after
 bundle install
-bundle exec ruby -Ilib:test test/test_before_after_tag.rb
+bundle exec rake
 ```
 
 ## Pull Requests
