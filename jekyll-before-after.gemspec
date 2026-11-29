@@ -11,9 +11,9 @@ Gem::Specification.new do |spec|
   spec.homepage      = "https://jasonchance.com/projects/jekyll-before-after/"
   spec.license       = "MIT"
 
-  spec.required_ruby_version = ">= 2.7"
+  spec.required_ruby_version = ">= 3.0"
 
-  spec.files = Dir["lib/**/*", "*.md", "*.txt", "*.gemspec", "_before-after.scss"]
+  spec.files = Dir["lib/**/*", "*.md", "*.txt", "*.gemspec"]
   spec.require_paths = ["lib"]
 
   spec.add_runtime_dependency "jekyll", ">= 3.9", "< 5.0"
