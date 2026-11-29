@@ -90,28 +90,54 @@ class TestBeforeAfterTag < Minitest::Test
     assert_includes html, 'aria-valuenow="30"'
   end
 
-  def test_invalid_start_raises
-    assert_raises(Liquid::SyntaxError) { render('before="/a.jpg" after="/b.jpg" start=150') }
-    assert_raises(Liquid::SyntaxError) { render('before="/a.jpg" after="/b.jpg" start="left"') }
+  # Captures the tag's own Jekyll.logger.warn lines while rendering.
+  def render_with_warnings(markup, vars = {})
+    warnings = []
+    html = Jekyll.logger.stub(:warn, ->(*args) { warnings << args.join(" ") }) { render(markup, vars) }
+    [html, warnings.select { |w| w.start_with?("before_after:") }]
   end
 
-  def test_missing_before_raises
-    err = assert_raises(Liquid::SyntaxError) { render('after="/b.jpg"') }
-    assert_match(/before/, err.message)
+  def test_invalid_start_warns_and_uses_default_position
+    ['start=150', 'start="left"'].each do |start|
+      html, warnings = render_with_warnings(%(before="/a.jpg" after="/b.jpg" #{start}))
+      assert_includes html, "<img-comparison-slider"
+      refute_includes html, " value="
+      assert_includes html, 'aria-valuenow="50"'
+      assert_equal 1, warnings.length
+      assert_match(/start/, warnings.first)
+    end
   end
 
-  def test_missing_after_raises
-    err = assert_raises(Liquid::SyntaxError) { render('before="/a.jpg"') }
-    assert_match(/after/, err.message)
+  def test_missing_before_warns_and_renders_nothing
+    html, warnings = render_with_warnings('after="/b.jpg"')
+    assert_equal "", html
+    assert_match(/`before` is missing/, warnings.first)
   end
 
-  def test_empty_value_raises
-    assert_raises(Liquid::SyntaxError) { render('before="" after="/b.jpg"') }
-    assert_raises(Liquid::SyntaxError) { render('before="/a.jpg" after=""') }
+  def test_missing_after_warns_and_renders_nothing
+    html, warnings = render_with_warnings('before="/a.jpg"')
+    assert_equal "", html
+    assert_match(/`after` is missing/, warnings.first)
   end
 
-  def test_unset_variable_raises_at_render
-    assert_raises(Liquid::SyntaxError) { render('before=nothing after="/b.jpg"') }
+  def test_bare_tag_warns_and_renders_nothing
+    html, warnings = render_with_warnings("")
+    assert_equal "", html
+    refute_empty warnings
+  end
+
+  def test_empty_value_warns_and_renders_nothing
+    ['before="" after="/b.jpg"', 'before="/a.jpg" after=""'].each do |markup|
+      html, warnings = render_with_warnings(markup)
+      assert_equal "", html
+      assert_match(/is empty/, warnings.first)
+    end
+  end
+
+  def test_unset_variable_warns_and_renders_nothing
+    html, warnings = render_with_warnings('before=nothing after="/b.jpg"')
+    assert_equal "", html
+    assert_match(/"nothing" resolved to nothing/, warnings.first)
   end
 
   def test_variable_resolution

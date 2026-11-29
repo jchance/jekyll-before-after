@@ -10,7 +10,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Attribute values are HTML-escaped. Before, a value like `before='/a" onerror="alert(1)'` could break out of the `src` attribute.
 - Liquid variables now resolve (`before=page.before_image`, `before={{ x }}`). Before, `{{ x }}` rendered as `src="{{"`.
 - Site-relative paths now get the site `baseurl`, like the `relative_url` filter. Full URLs are untouched.
-- A missing or empty `before` or `after` raises a `Liquid::SyntaxError` instead of rendering an empty `src`.
+- A missing or empty `before` or `after` logs a warning naming the page and renders nothing, instead of rendering an empty `src`. An invalid `start` logs a warning and uses the default position. Neither stops the build.
 - The 1.0.0 changelog claim of "better accessibility" and the README's "fully accessible" wording overstated the component. See Added.
 
 ### Added

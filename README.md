@@ -44,7 +44,7 @@ Run `bundle install`.
 
 Quoted values (`before="/a.jpg"`) are literal. Unquoted values are Liquid variables, so `before=page.before_image` and `before={{ page.before_image }}` both work. Unquoted words such as `orientation=vertical` also work. Every value is HTML-escaped. Paths that start with `/` get your site's `baseurl` added, the same way the `relative_url` filter does. Full URLs are left alone.
 
-A missing or empty `before` or `after` stops the build with a `Liquid::SyntaxError`.
+If `before` or `after` is missing or empty, the tag logs a warning that names the page and renders nothing. The build carries on.
 
 ### Examples
 

@@ -32,25 +32,22 @@ module Jekyll
       super
       @parse_context = parse_context
       @attributes = Jekyll.parse_ba_attrs(markup)
-      %w[before after].each do |name|
-        value, kind = @attributes[name]
-        if value.nil? || (kind == :literal && value.strip.empty?)
-          raise Liquid::SyntaxError, "before_after: `#{name}` is required and must not be empty " \
-                                     "(e.g. {% before_after before=\"/a.jpg\" after=\"/b.jpg\" %})"
-        end
-      end
     end
 
     def render(context)
       before = image_url(context, "before")
       after  = image_url(context, "after")
+      # Without both images there is nothing to compare. Warn and print
+      # nothing, so a stray or half-written tag doesn't stop the build.
+      return "" if before.nil? || after.nil?
+
       vertical = value(context, "orientation") == "vertical"
       start = start_position(context)
       esc = Jekyll::BeforeAfter.method(:escape)
 
       attrs = []
       attrs << 'direction="vertical"' if vertical
-      attrs << %(value="#{esc.call(start)}") if start_given?
+      attrs << %(value="#{esc.call(start)}") if start
       attrs << 'role="slider"'
       attrs << %(aria-label="#{esc.call(value(context, "aria_label") || Jekyll::BeforeAfter::DEFAULT_ARIA_LABEL)}")
       attrs << 'aria-valuemin="0"' << 'aria-valuemax="100"'
@@ -85,10 +82,18 @@ module Jekyll
       raw = value(context, "start").to_s.strip
       number = Float(raw, exception: false)
       unless number && number >= 0 && number <= 100
-        raise Liquid::SyntaxError, "before_after: `start` must be a number from 0 to 100, got #{raw.inspect}"
+        warn(context, "`start` must be a number from 0 to 100, got #{raw.inspect}; using the default position")
+        return nil
       end
 
       number == number.to_i ? number.to_i : number
+    end
+
+    # Logs a warning that names the page the tag is on.
+    def warn(context, message)
+      page = context.registers[:page]
+      path = page && page["path"]
+      Jekyll.logger.warn "before_after:", [path, message].compact.join(": ")
     end
 
     def alt(context, key, default)
@@ -114,7 +119,11 @@ module Jekyll
     def image_url(context, key)
       raw = value(context, key).to_s.strip
       if raw.empty?
-        raise Liquid::SyntaxError, "before_after: `#{key}` is empty (#{@attributes[key][0].inspect} resolved to nothing)"
+        given = @attributes[key]
+        reason = given.nil? ? "is missing" : "is empty (#{given[0].inspect} resolved to nothing)"
+        warn(context, "`#{key}` #{reason}; skipping this slider " \
+                      '(e.g. {% before_after before="/a.jpg" after="/b.jpg" %})')
+        return nil
       end
 
       return raw unless raw.start_with?("/") && !raw.start_with?("//")
